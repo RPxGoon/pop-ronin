@@ -1,0 +1,7 @@
+# Godot's import cache and editor settings (rebuilt when you open the project)
+godot/.godot/
+# Build output
+build/
+*.ipa
+# Python
+__pycache__/

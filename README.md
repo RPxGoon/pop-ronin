@@ -2,28 +2,92 @@
 
 A neon fox ronin, a sky full of bouncing slime orbs, and one rule: split them all.
 
-Fire energy hooks straight up to pop orbs into smaller ones until the screen is clear. Twelve levels across six animated worlds, special orbs, power-ups, combos, a dash move and a boss fight with the Gloom King.
+Fire hooks straight up to pop orbs into smaller ones until the screen is clear. 40 levels over 8 seasons, 8 bosses,
+5 kinds of orbs, 5 weapons, power-ups, combos, a dash, wide levels that scroll, Endless mode and the Dojo,
+where coins buy new fur, coats, scarves, hats and starting weapons.
 
-## Play it
+The real game is the **Godot project in `godot/`**. It builds into a native iPhone app (landscape, up to 120 fps).
+The older single-page web version is still in the root of the repo (see the end of this file).
 
-Open the game page in any browser. It works with touch buttons on a phone or the keyboard on a computer (arrows or A/D to move, Space or W to fire, Shift to dash, P or Esc to pause).
+## Run it on your PC (Arch Linux)
 
-## Install it on an iPhone
+1. Install Godot **4.8 or newer** (the normal one, not the .NET/Mono one):
+   `sudo pacman -S godot`
+   If pacman gives you an older 4.x, download "Godot Engine - Linux" from https://godotengine.org/download/linux/ instead, unzip it and run the file inside.
+2. Open Godot. In the Project Manager press **Import**, pick `godot/project.godot` from this repo, then **Import & Edit**.
+   The first open takes a minute while it imports the art.
+3. Press **F5** (or the ▶ button at the top right) to play.
 
-1. Open the game link in **Safari**.
-2. Tap the **Share** button (the square with the arrow).
-3. Scroll down and tap **Add to Home Screen**, then **Add**.
-4. Open **Pop Ronin** from your home screen. It runs full screen and works offline after the first load.
+Keyboard: A/D or arrows to move, Space/W/Up to fire, Shift/S/Down to dash, Esc or P to pause.
+A game controller works too. To try the touch buttons on a PC, set Options > Touch controls to ON.
 
-Turn the phone sideways to play. On Android, open it in Chrome and tap **Install app** or **Add to Home screen** from the menu.
+## Where things live
 
-## Files
+Everything is plain GDScript in `godot/scripts/`. You edit it in Godot's script editor (or any text editor) and press F5 to try it.
 
-- `index.html` is the whole game: art, sound and music are all drawn and made in code.
-- `manifest.webmanifest` and `icons/` make it installable with its own icon.
-- `sw.js` saves the game on the device so it plays offline. Change `VERSION` in it whenever you update any file, so players get the new version.
-- `fonts/` holds the Bungee and Rubik fonts, used under the SIL Open Font License (see the OFL files there).
+| File | What it holds |
+|---|---|
+| `config.gd` | **All the game data.** Levels and seasons, bosses, orb sizes and speeds, weapons, power-up odds, Dojo items and prices. Most changes start here. |
+| `game.gd` | The gameplay: hero movement, orbs, hooks, power-ups, bosses, storms, scoring, particles, the demo on the title screen. |
+| `ui.gd` | Every menu: title, seasons, levels, Dojo, options, pause and the result screens. `ui_kit.gd` has the button and panel styles. |
+| `hud.gd` | Score, lives, timer, weapon, combo and boss bar during play. |
+| `touch.gd` | The on-screen buttons for phones. |
+| `hero_draw.gd` | How the fox is drawn, including every outfit and hat. |
+| `world_bg.gd` | The animated backgrounds: rain, petals, lava, lightning and the rest. |
+| `save.gd` | Saved progress, coins, unlocks and options. |
+| `sound.gd` | Sound effects, music and vibration. |
+| `main.gd` | Ties it all together and holds the keyboard/controller keys. |
 
-## Host it on GitHub Pages
+The pictures and sounds are made by the Python scripts in `tools/` (`make_art.py`, `make_audio.py`, `make_thumbs.py`).
+You only need those to redraw a world or change a sound. They need `python-cairocffi`, `python-numpy`, `python-pillow` and `ffmpeg`.
 
-Settings > Pages > Build and deployment > Deploy from a branch > `main` / root. The game shows up at `https://<user>.github.io/<repo>/`.
+### Adding a level
+
+Open `config.gd`, find the season under `SEASONS` and add a line to its `levels` list, for example:
+
+```gdscript
+{"n": "My Level", "t": 100, "o": [[300, 3, "n", 1], [700, 2, "a", -1]], "p": [[380, 300, 200, 22]]},
+```
+
+`n` is the name, `t` the seconds on the clock, `o` the orbs as `[x, size 0-4, type, direction]`
+(types: `n` normal, `a` armored, `t` triple, `v` volatile, `g` ghost) and `p` the ledges as `[x, y, width, height]`.
+Add `"wide": 1600` for a scrolling level, `"ice": true` for a slippery floor, `"storm": true` for lightning or `"boss": 3` for a boss.
+The comment above `SEASONS` explains every field.
+
+### Automatic test
+
+This makes the computer play every level and Endless in god mode, prints a line per level and quits.
+It's a quick way to check that a change didn't break anything:
+
+```
+godot --headless --path godot --fixed-fps 60 -- --bot
+```
+
+It ends with `0 failed` when all is well. It resets your saved progress when it starts and when it ends,
+so don't run it on a copy you're actually playing. Add `--shots` (without `--headless`) to also save screenshots of levels and menus,
+or `--menus` for just the menu screenshots.
+
+## Putting it on your iPhone (TestFlight, then the App Store)
+
+Building an iPhone app needs a Mac. You don't need to own one: **Codemagic** builds it on theirs and sends it to TestFlight.
+The setup in `codemagic.yaml` is ready; it needs your Apple details.
+
+1. **Join the Apple Developer Program** ($99 a year) at https://developer.apple.com/programs/ with your Apple ID. Approval can take a day or two.
+2. **Make the app's ID.** In https://developer.apple.com/account go to Certificates, Identifiers & Profiles > Identifiers > **+** > App IDs > App.
+   Pick a bundle ID like `com.goon.popronin`. Also note your **Team ID** (on the Membership details page, 10 characters).
+3. **Make the app in App Store Connect.** https://appstoreconnect.apple.com > Apps > **+** > New App. Platform iOS, name Pop Ronin, pick the bundle ID from step 2.
+4. **Make an API key.** App Store Connect > Users and Access > Integrations > App Store Connect API > **+**. Give it the App Manager role.
+   Download the `.p8` file (you only get one chance) and note the **Key ID** and the **Issuer ID** shown above the key list.
+5. **Set up Codemagic.** Sign up at https://codemagic.io with your GitHub account and add the `pop-ronin` repo.
+   In Team settings > Integrations > **Developer Portal**, add the key: give it a name (for example `Pop Ronin key`), and enter the Issuer ID, Key ID and the `.p8` file.
+6. **Fill in the placeholders** at the top of `codemagic.yaml`: `YOUR_BUNDLE_ID` (twice), `YOUR_TEAM_ID` and `YOUR_ASC_KEY_NAME` (the name from step 5). Commit and push.
+7. **Build.** In Codemagic, start the `iOS to TestFlight` workflow on the `godot` branch (it also runs by itself on every push to that branch).
+   When it finishes, the build shows up in App Store Connect under TestFlight.
+8. **Play it.** Install the **TestFlight** app on your iPhone, add yourself as an internal tester in App Store Connect > TestFlight, and install Pop Ronin from there.
+
+When you're ready for the App Store, fill in the store page in App Store Connect (screenshots, description, age rating, privacy answers), pick a TestFlight build and press **Submit for Review**.
+
+## The web version
+
+`index.html`, `manifest.webmanifest`, `sw.js` and `icons/` are the first, browser-only version of the game.
+Open `index.html` in a browser to play it. The fonts in `fonts/` and `godot/fonts/` are Bungee and Rubik, used under the SIL Open Font License (see the OFL files).

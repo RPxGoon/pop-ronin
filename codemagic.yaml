@@ -1,0 +1,69 @@
+# Codemagic builds the iPhone version of Pop Ronin in the cloud (on a Mac you don't need to own)
+# and uploads it to TestFlight. See README.md, "Putting it on your iPhone", for the one-time setup.
+#
+# Placeholders to fill in (search for YOUR_):
+#   YOUR_BUNDLE_ID         the app id you create in App Store Connect, e.g. com.goon.popronin
+#   YOUR_TEAM_ID           your 10-character Apple Developer Team ID
+#   YOUR_ASC_KEY_NAME      the name you give the App Store Connect API key in Codemagic
+#                          (Codemagic asks for the key's Key ID, Issuer ID and .p8 file when you add it)
+
+workflows:
+  ios-testflight:
+    name: iOS to TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: godot
+          include: true
+    integrations:
+      app_store_connect: YOUR_ASC_KEY_NAME
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: YOUR_BUNDLE_ID
+      vars:
+        BUNDLE_ID: YOUR_BUNDLE_ID
+        TEAM_ID: YOUR_TEAM_ID
+        GODOT_VERSION: "4.8"
+        GODOT_URL: https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+      xcode: latest
+    scripts:
+      - name: Install Godot and its export templates
+        script: |
+          set -e
+          cd "$HOME"
+          curl -sSL -o godot.zip "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_macos.arm64.zip"
+          unzip -q godot.zip
+          curl -sSL -o templates.tpz "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          TPL="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$TPL"
+          unzip -q -j templates.tpz "templates/ios.zip" "templates/version.txt" -d "$TPL"
+          echo "GODOT=$HOME/Godot.app/Contents/MacOS/Godot" >> "$CM_ENV"
+      - name: Fill in the app id, team and build number
+        script: |
+          set -e
+          BUILD="${BUILD_NUMBER:-1}"   # Codemagic counts builds up by itself
+          sed -i '' "s/YOUR_TEAM_ID/$TEAM_ID/; s/com.yourname.popronin/$BUNDLE_ID/; s/^application\/version=.*/application\/version=\"$BUILD\"/" godot/export_presets.cfg
+          grep -E "team_id|bundle_identifier|application/version" godot/export_presets.cfg
+      - name: Export the Xcode project from Godot
+        script: |
+          set -e
+          mkdir -p build/ios
+          "$GODOT" --headless --path godot --import
+          "$GODOT" --headless --path godot --export-release "iOS" "$CM_BUILD_DIR/build/ios/PopRonin.ipa"
+          ls build/ios
+      - name: Sign and build the app
+        script: |
+          set -e
+          xcode-project use-profiles --project build/ios/PopRonin.xcodeproj
+          xcode-project build-ipa --project build/ios/PopRonin.xcodeproj --scheme PopRonin
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
