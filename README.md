@@ -6,8 +6,9 @@ Fire hooks straight up to pop orbs into smaller ones until the screen is clear. 
 5 kinds of orbs, 5 weapons, power-ups, combos, a dash, wide levels that scroll, Endless mode and the Dojo,
 where coins buy new fur, coats, scarves, hats and starting weapons.
 
-The real game is the **Godot project in `godot/`**. It builds into a native iPhone app (landscape, up to 120 fps).
-The older single-page web version is still in the root of the repo (see the end of this file).
+The real game is the **Godot project in `godot/`**. It builds into a native iPhone app (landscape, up to 120 fps)
+and into the **browser version** in the root of this repo, which is the same game with every level and feature
+(see "Play it in a browser" below).
 
 ## Run it on your PC (Arch Linux)
 
@@ -87,7 +88,24 @@ The setup in `codemagic.yaml` is ready; it needs your Apple details.
 
 When you're ready for the App Store, fill in the store page in App Store Connect (screenshots, description, age rating, privacy answers), pick a TestFlight build and press **Submit for Review**.
 
-## The web version
+## Play it in a browser (no App Store needed)
 
-`index.html`, `manifest.webmanifest`, `sw.js` and `icons/` are the first, browser-only version of the game.
-Open `index.html` in a browser to play it. The fonts in `fonts/` and `godot/fonts/` are Bungee and Rubik, used under the SIL Open Font License (see the OFL files).
+The root of the repo holds the browser build of the same Godot game: `index.html` plus `index.js`, `index.wasm.gz`
+(the engine), `index.zip` (the game: art, sound, levels) and two audio helper scripts. It runs in Safari on iPhone and in
+any recent Chrome, Edge or Firefox. Your progress is saved in the browser.
+
+**Play it from GitHub Pages:** Pages only works on a public repo with a free account. Once the repo is public, turn on
+Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`, and the game is at https://rpxgoon.github.io/pop-ronin/.
+On the iPhone, open that link in Safari, then Share > **Add to Home Screen**: it opens full screen like an app and keeps
+working offline (`sw.js` keeps a copy on the phone).
+
+**Play it on your PC:** browsers won't run it straight from the file, so serve the folder:
+`python -m http.server 8000` in the repo folder, then open http://localhost:8000.
+
+**After changing the game, rebuild the browser version:** install the Web export templates once
+(Godot > Editor > Manage Export Templates > Download and Install), then from the repo folder run
+`tools/build_web.sh`. It rewrites the files above and gives `sw.js` a new version so phones pick up the update.
+The loading screen around the game is `godot/web/shell.html`.
+
+The fonts in `fonts/` and `godot/fonts/` are Bungee and Rubik, used under the SIL Open Font License (see the OFL files).
+The first, single-file version of the game is in this repo's history (commit 5fbcba5).

@@ -163,7 +163,9 @@ func show_title() -> void:
 	row.add_child(dojo)
 	row.add_child(opts)
 	v.add_child(row)
-	if OS.get_name() != "iOS" and OS.get_name() != "Android":
+	# Phones (and browsers, where a page can't close its own tab) leave via the
+	# home gesture / tab, so EXIT only shows on desktop builds.
+	if OS.get_name() != "iOS" and OS.get_name() != "Android" and not OS.has_feature("web"):
 		var ex := K.button("EXIT", "dim", 18, 300)
 		ex.pressed.connect(func(): get_tree().quit())
 		v.add_child(ex)

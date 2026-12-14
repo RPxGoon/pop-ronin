@@ -100,5 +100,5 @@ func refresh_volume() -> void:
 
 ## Short vibration on phones, if the player has haptics turned on.
 func buzz(ms: int = 20, amp: float = 0.5) -> void:
-	if bool(Save.opt("haptics")) and OS.has_feature("mobile"):
+	if bool(Save.opt("haptics")) and (OS.has_feature("mobile") or OS.has_feature("web_android")):
 		Input.vibrate_handheld(ms, amp)

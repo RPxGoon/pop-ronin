@@ -1,12 +1,16 @@
-// Pop Ronin service worker: caches the whole game so it plays offline.
-// Bump VERSION whenever any file changes so players get the update.
-const VERSION = 'pop-ronin-v1';
+// Pop Ronin service worker: keeps the game on the phone so it opens fast and plays offline.
+// tools/build_web.sh rewrites VERSION on every build so players get the update.
+const VERSION = 'pop-ronin-8699048ed2';
 const FILES = [
   './',
   './index.html',
+  './index.js',
+  './index.wasm.gz',
+  './index.zip',
+  './index.audio.worklet.js',
+  './index.audio.position.worklet.js',
   './manifest.webmanifest',
   './fonts/bungee-latin.woff2',
-  './fonts/rubik-latin.woff2',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
   './icons/icon-192.png',
@@ -28,7 +32,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // Pages: try the network first so updates show up, fall back to the cache offline.
+  // The page itself: network first so updates show up, cache when offline.
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(res => {
@@ -39,6 +43,6 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
-  // Everything else: cache first.
+  // Everything else (engine, game data, icons): cache first.
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req)));
 });
